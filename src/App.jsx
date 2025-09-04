@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -13,6 +13,7 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Set Authorization header and sync with localStorage
   useEffect(() => {
     setAuthToken(token);
     if (token) localStorage.setItem('token', token);
@@ -28,15 +29,10 @@ function App() {
     <div className="min-h-screen flex flex-col bg-gray-100">
       {/* Header */}
       <header className="bg-indigo-600 text-white shadow-md py-6 px-4 flex items-center justify-between">
-        {/* Left placeholder for centering */}
         <div className="w-1/3"></div>
-
-        {/* Centered title */}
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-wide drop-shadow-md text-center w-1/3">
           Notes App
         </h1>
-
-        {/* Right logout button */}
         <div className="w-1/3 flex justify-end">
           {token && (
             <button
@@ -53,38 +49,59 @@ function App() {
       <main className="flex-1 p-6 max-w-4xl mx-auto w-full">
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
+            {/* Login */}
             <Route
               path="/login"
               element={
-                <PageWrapper>
-                  <Login onLogin={(t) => setToken(t)} />
-                </PageWrapper>
+                token ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <PageWrapper>
+                    <Login onLogin={(t) => setToken(t)} />
+                  </PageWrapper>
+                )
               }
             />
+
+            {/* Register */}
             <Route
               path="/register"
               element={
-                <PageWrapper>
-                  <Register />
-                </PageWrapper>
+                token ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <PageWrapper>
+                    <Register />
+                  </PageWrapper>
+                )
               }
             />
+
+            {/* Notes List - Protected */}
             <Route
               path="/"
               element={
-                <PageWrapper>
-                  <NotesList />
-                </PageWrapper>
+                <ProtectedRoute token={token}>
+                  <PageWrapper>
+                    <NotesList />
+                  </PageWrapper>
+                </ProtectedRoute>
               }
             />
+
+            {/* Note Editor - Protected */}
             <Route
               path="/notes/:id"
               element={
-                <PageWrapper>
-                  <NoteEditor />
-                </PageWrapper>
+                <ProtectedRoute token={token}>
+                  <PageWrapper>
+                    <NoteEditor />
+                  </PageWrapper>
+                </ProtectedRoute>
               }
             />
+
+            {/* Public Note View */}
             <Route
               path="/s/:slug"
               element={
@@ -93,6 +110,9 @@ function App() {
                 </PageWrapper>
               }
             />
+
+            {/* Catch-all redirect */}
+            <Route path="*" element={<Navigate to={token ? "/" : "/login"} replace />} />
           </Routes>
         </AnimatePresence>
       </main>
@@ -105,7 +125,7 @@ function App() {
   );
 }
 
-// PageWrapper handles smooth fade-in/out and optional card styling
+// PageWrapper handles smooth fade-in/out animations
 export function PageWrapper({ children }) {
   return (
     <motion.div
@@ -119,5 +139,10 @@ export function PageWrapper({ children }) {
   );
 }
 
+// ProtectedRoute ensures user is logged in before rendering
+export function ProtectedRoute({ token, children }) {
+  if (!token) return <Navigate to="/login" replace />;
+  return children;
+}
 
 export default App;
