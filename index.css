@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Example of @apply inside a selector */
+.btn {
+  @apply px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700;
+}
